@@ -3,7 +3,7 @@
 # Copyright (c) 2026 Zoltan Doczi HA7DCD
 
 cmake_minimum_required(VERSION 3.10)
-project(SoapyIonos CXX)
+project(SoapyIonos VERSION 0.1.1 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 14)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

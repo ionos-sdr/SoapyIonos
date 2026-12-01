@@ -63,10 +63,12 @@ for the hello. Untested.
 | `ring_samples` | `1048576` | host ring size in complex samples (≈ 5 s at 200 ksps) |
 | `probe` | `1` | `probe=0`: `find` lists matching USB ports without opening them |
 
-Discovery: USB ports with VID 0x303A and PID 0x83EC (Ionos SDR family PID,
-requested in espressif/usb-pids#436), 0x4001 (generic TinyUSB CDC, current
-firmware until the own PID is in use) or 0x1001 (USB-Serial/JTAG, older builds).
-The generic PIDs are shared with any ESP32-S3, so a port is only reported when it answers with the hello
+Discovery: USB ports with VID 0x303A and PID 0x7016 (Ionos SDR, allocated by Espressif:
+espressif/usb-pids#505; firmware from 2026-12-01 on). Older firmware with the generic
+ESP32-S3 PIDs 0x4001 (TinyUSB CDC) or 0x1001 (USB-Serial/JTAG) is only considered when the
+OS reports an `ionos-sdr*` product string (Linux, macOS) - those PIDs belong to every
+ESP32-S3 and their ports are not opened blindly; on Windows give such a port explicitly
+(`port=COM7`). A port is only reported when it answers with the hello
 (`ionos=1`) — or streams IQB2 without a hello (v1 firmware, then fixed
 50 ksps / 430–440 MHz, `F` tuning only). Extra ports to probe can be given in the
 environment: `IONOS_PORTS=/dev/ttyACM3,/tmp/ionos0` (used by the tests).

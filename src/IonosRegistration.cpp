@@ -3,13 +3,15 @@
 // IonosRegistration.cpp - SoapySDR find/make for driver=ionos
 //   Copyright (c) 2026 Zoltan Doczi HA7DCD
 //
-// Candidates: USB CDC ports with an Ionos VID/PID (own PID 0x303A:0x83EC, requested
-// in espressif/usb-pids#436; the generic TinyUSB 0x303A:0x4001 and the older
-// USB-Serial/JTAG path 0x303A:0x1001), on macOS every cu.usbmodem*, plus
-// any ports listed in the IONOS_PORTS environment variable (separated by ',' or
-// ';' - used for the mock device and unusual setups), or exactly port=<path>.
-// The generic PIDs are shared with any ESP32-S3, so a candidate is only reported
-// when it answers with the hello block (or, v1 firmware, streams IQB2 blocks).
+// Candidates: USB CDC ports with the Ionos SDR VID/PID 0x303A:0x7016 (allocated by
+// Espressif, espressif/usb-pids#505); ports with a vendor-less VID (macOS
+// cu.usbmodem*); ports listed in the IONOS_PORTS environment variable (separated
+// by ',' or ';' - used for the mock device and unusual setups), or exactly
+// port=<path>. Older firmware with the generic ESP32-S3 PIDs (TinyUSB CDC
+// 0x303A:0x4001, USB-Serial/JTAG 0x303A:0x1001) is only considered when the OS
+// reports an "ionos-sdr*" product string: those PIDs belong to every ESP32-S3,
+// and their ports must not be opened blindly. A candidate is only reported when
+// it answers with the hello block (or, v1 firmware, streams IQB2 blocks).
 
 #include "IonosDevice.hpp"
 
@@ -23,8 +25,8 @@
 namespace ionos {
 
 static const uint16_t VID_ESPRESSIF = 0x303A;
-static const uint16_t PID_IONOS = 0x83EC;        // Ionos SDR family PID (espressif/usb-pids#436)
-static const uint16_t PID_TINYUSB_CDC = 0x4001;  // esp_tinyusb default PID, CDC only (IONOS_USB_TINYUSB=1)
+static const uint16_t PID_IONOS = 0x7016;        // Ionos SDR (espressif/usb-pids#505)
+static const uint16_t PID_TINYUSB_CDC = 0x4001;  // esp_tinyusb default PID, CDC only (firmware before the own PID)
 static const uint16_t PID_USB_SERIAL_JTAG = 0x1001;
 static const char *const IONOS_PRODUCT = "ionos-sdr-mini";
 static const char *const NON_UNIQUE_SERIAL = "123456";  // esp_tinyusb Kconfig default iSerial
@@ -69,7 +71,9 @@ SoapySDR::KwargsList findIonos(const SoapySDR::Kwargs &args) {
         addPath(args.at("port"));
     } else {
         for (const auto &p : ports) {
-            const bool idMatch = p.vid == VID_ESPRESSIF && (p.pid == PID_IONOS || p.pid == PID_TINYUSB_CDC || p.pid == PID_USB_SERIAL_JTAG);
+            const bool legacy = (p.pid == PID_TINYUSB_CDC || p.pid == PID_USB_SERIAL_JTAG) &&
+                                p.product.compare(0, 9, "ionos-sdr") == 0;
+            const bool idMatch = p.vid == VID_ESPRESSIF && (p.pid == PID_IONOS || legacy);
             if (idMatch || p.vid == 0) addPath(p.path);
         }
         for (const auto &p : envPorts()) addPath(p);
